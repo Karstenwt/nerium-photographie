@@ -43,3 +43,9 @@ Le serveur valide les cinq champs, refuse les requêtes de plus de 24 Kio et éc
 Une protection élémentaire limite les soumissions valides à 3 par adresse e-mail et à 20 au total par fenêtre de 15 minutes. Elle est conservée en mémoire dans chaque instance et se réinitialise au redémarrage. Pour un hébergement à plusieurs instances ou une protection renforcée contre le spam, utiliser une limitation partagée ou une protection au niveau de l’hébergeur. Un champ piège complète cette protection.
 
 `npm test` utilise le module de test natif de Node.js et simule le fournisseur d’e-mails : aucun e-mail réel n’est envoyé. Un essai réel reste nécessaire après configuration de Resend.
+
+## Carte des mariages
+
+Le fond standard OpenStreetMap remplace CARTO et ne nécessite aucune clé API. Les marqueurs et leurs infobulles restent gérés par Leaflet ; ses styles sont servis par l’application.
+
+Les tuiles sont demandées directement par le navigateur à `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Conserver l’attribution visible, le cache HTTP du navigateur et l’envoi du référent. Ne pas ajouter de téléchargement massif ni de mode hors ligne. Le service public n’offre pas de garantie de disponibilité ; voir sa [politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).
