@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import MagneticWord from '@/components/MagneticWord';
+import 'leaflet/dist/leaflet.css';
 
 const MARIAGES = [
   { lat: 46.32, lng: -0.46, lieu: 'Niort' },
@@ -20,13 +21,17 @@ const MARIAGES = [
 
 export default function MapMariages() {
   const mapRef       = useRef(null);
-  const instanceRef  = useRef(null);
   const [visible, setVisible] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   // Only load leaflet when the section scrolls into view
   useEffect(() => {
     const el = mapRef.current;
     if (!el) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setVisible(true); io.disconnect(); }
     }, { rootMargin: '200px' });
@@ -35,34 +40,24 @@ export default function MapMariages() {
   }, []);
 
   useEffect(() => {
-    if (!visible || instanceRef.current || !mapRef.current) return;
+    if (!visible || !mapRef.current) return;
+    let cancelled = false;
+    let map;
 
-    import('leaflet').then(L => {
-      // Import leaflet CSS dynamically
-      if (!document.querySelector('link[href*="leaflet"]')) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.appendChild(link);
-      }
+    import('leaflet').then(module => {
+      if (cancelled || !mapRef.current) return;
+      const L = module.default || module;
 
-      delete L.Icon.Default.prototype._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: '/leaflet/marker-icon-2x.png',
-        iconUrl:       '/leaflet/marker-icon.png',
-        shadowUrl:     '/leaflet/marker-shadow.png',
-      });
-
-      const map = L.map(mapRef.current, {
+      map = L.map(mapRef.current, {
         center:          [46.5, 2.5],
         zoom:            5,
         zoomControl:     true,
         scrollWheelZoom: false,
-        attributionControl: false,
       });
 
       L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
         maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
       }).addTo(map);
 
       const goldIcon = L.divIcon({
@@ -73,26 +68,28 @@ export default function MapMariages() {
       });
 
       MARIAGES.forEach(m => {
-        L.marker([m.lat, m.lng], { icon: goldIcon })
+        L.marker([m.lat, m.lng], { icon: goldIcon, title: m.lieu })
           .addTo(map)
           .bindPopup(`
             <div class="nr-map-popup">
               <strong>${m.lieu}</strong>
-              <span>${m.annee}</span>
             </div>
           `, { className: 'nr-map-popup-wrapper', closeButton: false });
       });
 
-      instanceRef.current = map;
-    }).catch(console.error);
+    }).catch(error => {
+      if (cancelled) return;
+      map?.remove();
+      map = null;
+      setLoadError(true);
+      console.error('Impossible de charger la carte des mariages.', error);
+    });
 
     return () => {
-      if (instanceRef.current) {
-        instanceRef.current.remove();
-        instanceRef.current = null;
-      }
+      cancelled = true;
+      map?.remove();
     };
-  }, []);
+  }, [visible]);
 
   return (
     <section className="nr-map-section">
@@ -102,7 +99,8 @@ export default function MapMariages() {
           60+ <MagneticWord>mariages</MagneticWord> à travers<br /><em>la France &amp; l&apos;international</em>
         </h2>
       </div>
-      <div ref={mapRef} className="nr-map-container" />
+      <div ref={mapRef} className="nr-map-container" role="region" aria-label="Carte des lieux de mariage" />
+      {loadError && <p role="status">La carte est momentanément indisponible.</p>}
     </section>
   );
 }
