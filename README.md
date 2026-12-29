@@ -2,6 +2,8 @@
 
 Site Next.js, React et CSS personnalisé.
 
+Node.js 20.9 minimum est requis par la version de Sharp utilisée. Le projet est vérifié localement avec Node.js 22.
+
 ## Développement
 
 Depuis `mon-site-photo` :
@@ -15,6 +17,14 @@ npm run build
 ```
 
 Arrêter le serveur de développement avant de lancer `npm run build` dans le même dossier : les deux commandes écrivent dans `.next`. Pour les exécuter simultanément, utiliser une copie de travail séparée avec ses propres dépendances et son propre cache.
+
+## Maintenance des dépendances
+
+Next.js et `eslint-config-next` sont alignés sur 15.5.31, avec React et React DOM sur 19.1.10. Le verrouillage inclut Sharp 0.35.6 et les mises à jour compatibles des dépendances transitives.
+
+La surcharge ciblée `overrides.next.postcss` impose PostCSS 8.5.35 : Next.js 15.5.31 déclare encore la version 8.4.31, concernée par des [avis de sécurité](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp). Réexaminer cette surcharge lors des prochaines mises à jour de Next.js. Les vérifications de compatibilité couvrent la compilation CSS et l’optimisation d’une image AVIF.
+
+Exécuter `npm audit` dans l’application et dans le dossier parent pour contrôler les deux fichiers de verrouillage. Le résultat décrit les avis connus au moment du contrôle, sans garantir l’absence de toute vulnérabilité.
 
 ## Formulaire de contact
 
