@@ -50,6 +50,8 @@ Le fond standard OpenStreetMap remplace CARTO et ne nécessite aucune clé API. 
 
 Un filtre CSS appliqué uniquement aux tuiles donne un fond sombre et désaturé. Les marqueurs, les contrôles et les attributions gardent leurs propres couleurs.
 
-La première vue affiche le monde entier, sans répétition du fond. Ce cadrage s’adapte à la taille de l’écran ; après un zoom choisi par le visiteur, le redimensionnement préserve ce niveau de zoom.
+La vue d’ouverture remplit le cadre, sans répétition du fond, avec les lieux de mariage visibles en France et dans l’Oregon. Son zoom minimal est calculé pour couvrir toute la surface sans marges vides. Le cadrage s’adapte à l’écran et préserve le zoom choisi par le visiteur lorsque les limites le permettent.
+
+Le dézoom est limité à cette vue générale et rétablit le cadrage d’ouverture. À ce niveau, le déplacement à la souris est désactivé ; après un zoom, les déplacements sont autorisés à l’intérieur des limites du monde, sans débordement élastique.
 
 Les tuiles sont demandées directement par le navigateur à `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Conserver l’attribution visible, le cache HTTP du navigateur et l’envoi du référent. Ne pas ajouter de téléchargement massif ni de mode hors ligne. Le service public n’offre pas de garantie de disponibilité ; voir sa [politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).

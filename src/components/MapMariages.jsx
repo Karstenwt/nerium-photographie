@@ -5,6 +5,7 @@ import MagneticWord from '@/components/MagneticWord';
 import 'leaflet/dist/leaflet.css';
 
 const WORLD_BOUNDS = [[-85.05112878, -180], [85.05112878, 180]];
+const OVERVIEW_CENTER = [15, -10];
 
 const MARIAGES = [
   { lat: 46.32, lng: -0.46, lieu: 'Niort' },
@@ -54,25 +55,48 @@ export default function MapMariages() {
         minZoom:         0,
         zoomSnap:        0,
         maxBounds:       WORLD_BOUNDS,
+        maxBoundsViscosity: 1,
+        inertia:         false,
+        bounceAtZoomLimits: false,
         zoomControl:     false,
         scrollWheelZoom: false,
       });
 
       let keepWorldView = true;
       let fittingWorld = false;
-      const showWorld = () => {
-        fittingWorld = true;
-        map.fitWorld({ padding: [12, 12], animate: false });
-        fittingWorld = false;
+      const updateDragging = () => {
+        const atWorldView = map.getZoom() <= map.getMinZoom() + 0.000001;
+        if (atWorldView) {
+          map.dragging.disable();
+          keepWorldView = true;
+          map.panTo(OVERVIEW_CENTER, { animate: false });
+        } else {
+          map.dragging.enable();
+        }
       };
-      showWorld();
+      const updateWorldLimits = () => {
+        fittingWorld = true;
+        // Recalculate the minimum for this screen without the previous limit.
+        map.setMinZoom(0);
+        // Fill the viewport rather than fitting a small globe inside the frame.
+        const worldZoom = map.getBoundsZoom(WORLD_BOUNDS, true);
+        if (keepWorldView) {
+          map.setView(OVERVIEW_CENTER, worldZoom, { animate: false });
+        } else if (map.getZoom() < worldZoom) {
+          map.setZoom(worldZoom, { animate: false });
+        }
+        map.setMinZoom(worldZoom);
+        fittingWorld = false;
+        updateDragging();
+      };
+      updateWorldLimits();
       map.on('zoomstart', () => {
         if (!fittingWorld) keepWorldView = false;
       });
-      map.on('resize', () => {
-        // Keep the overview responsive until the visitor chooses another zoom.
-        if (keepWorldView) showWorld();
+      map.on('zoomend', () => {
+        if (!fittingWorld) updateDragging();
       });
+      map.on('resize', updateWorldLimits);
 
       L.control.zoom({
         position: 'bottomright',
