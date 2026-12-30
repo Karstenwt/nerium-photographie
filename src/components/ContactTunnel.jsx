@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import MagneticWord from '@/components/MagneticWord';
+import { CONTACT_LIMITS, validateContactField } from '@/lib/contact-validation.mjs';
 
 const STEPS = [
   {
@@ -48,17 +49,24 @@ export default function ContactTunnel() {
   const [sent,    setSent]    = useState(false);
   const [error,   setError]   = useState(false);
   const [sending, setSending] = useState(false);
+  const [fieldError, setFieldError] = useState('');
+  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [website, setWebsite] = useState('');
 
   const currentStep = STEPS[step];
   const progress    = ((step) / STEPS.length) * 100;
 
-  const handleNext = () => {
-    if (!current.trim()) return;
-    const newAnswers = { ...answers, [currentStep.id]: current };
+  const handleNext = (event) => {
+    event.preventDefault();
+    if (sending) return;
+    const validationError = validateContactField(currentStep.id, current);
+    setFieldError(validationError || '');
+    if (validationError) return;
+    const newAnswers = { ...answers, [currentStep.id]: current.trim() };
     setAnswers(newAnswers);
-    setCurrent('');
 
     if (step < STEPS.length - 1) {
+      setCurrent(answers[STEPS[step + 1].id] || '');
       setStep(s => s + 1);
     } else {
       handleSubmit(newAnswers);
@@ -67,32 +75,35 @@ export default function ContactTunnel() {
 
   const handleSubmit = async (data) => {
     setSending(true);
+    setError(false);
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, website }),
       });
-      if (res.ok) {
+      const result = await res.json().catch(() => ({}));
+      if (res.ok && result.success === true) {
+        setConfirmationSent(result.confirmationSent === true);
         setSent(true);
       } else {
-        const err = await res.json().catch(() => ({}));
-        console.error('Contact API error:', JSON.stringify(err));
-        setError(true);
+        if (result.field && Object.hasOwn(CONTACT_LIMITS, result.field)) {
+          setStep(STEPS.findIndex(item => item.id === result.field));
+          setCurrent(data[result.field] || '');
+          setFieldError(result.error || 'Veuillez vérifier ce champ.');
+        } else {
+          setError(result.error || 'Veuillez réessayer dans quelques instants.');
+        }
       }
-    } catch(e) {
-      console.error('Contact fetch error:', e);
-      setError(true);
+    } catch {
+      setError('La connexion a été interrompue. Si vous avez déjà reçu une confirmation, votre demande a été transmise.');
+    } finally {
+      setSending(false);
     }
-    setSending(false);
-  };
-
-  const handleKey = (e) => {
-    if (e.key === 'Enter' && currentStep.type !== 'textarea') handleNext();
   };
 
   if (sent) {
-    return <TunnelSuccess answers={answers} />;
+    return <TunnelSuccess answers={answers} confirmationSent={confirmationSent} />;
   }
 
   if (error) {
@@ -102,8 +113,7 @@ export default function ContactTunnel() {
           <div className="nr-tunnel__success-icon">✕</div>
           <h3 className="nr-tunnel__success-title">Une erreur est survenue</h3>
           <p className="nr-tunnel__success-text">
-            Votre message n&apos;a pas pu être envoyé. Réessayez dans quelques instants
-            ou contactez-moi directement à{' '}
+            {error} Vous pouvez aussi me contacter directement à{' '}
             <a href="mailto:nerium.photographie@gmail.com">nerium.photographie@gmail.com</a>.
           </p>
           <button className="nr-tunnel__next" onClick={() => setError(false)}>
@@ -124,13 +134,13 @@ export default function ContactTunnel() {
       </div>
 
       <div className="nr-tunnel__body">
-        <div className="nr-tunnel__step" key={step}>
+        <form className="nr-tunnel__step" key={step} onSubmit={handleNext}>
 
           <p className="nr-tunnel__step-num">
             {step + 1} <span>/ {STEPS.length}</span>
           </p>
 
-          <h3 className="nr-tunnel__question">
+          <h3 className="nr-tunnel__question" id="contact-question">
             {currentStep.icon} {currentStep.question}
           </h3>
 
@@ -139,7 +149,14 @@ export default function ContactTunnel() {
               className="nr-tunnel__input nr-tunnel__textarea"
               placeholder={currentStep.placeholder}
               value={current}
-              onChange={e => setCurrent(e.target.value)}
+              onChange={e => { setCurrent(e.target.value); setFieldError(''); }}
+              name={currentStep.id}
+              aria-labelledby="contact-question"
+              aria-describedby={fieldError ? 'contact-field-error' : undefined}
+              aria-invalid={Boolean(fieldError)}
+              maxLength={CONTACT_LIMITS[currentStep.id]}
+              required
+              disabled={sending}
               autoFocus
               rows={4}
             />
@@ -149,33 +166,49 @@ export default function ContactTunnel() {
               type={currentStep.type}
               placeholder={currentStep.placeholder}
               value={current}
-              onChange={e => setCurrent(e.target.value)}
-              onKeyDown={handleKey}
+              onChange={e => { setCurrent(e.target.value); setFieldError(''); }}
+              name={currentStep.id}
+              aria-labelledby="contact-question"
+              aria-describedby={fieldError ? 'contact-field-error' : undefined}
+              aria-invalid={Boolean(fieldError)}
+              maxLength={CONTACT_LIMITS[currentStep.id]}
+              required
+              disabled={sending}
               autoFocus
             />
           )}
 
+          <input type="text" name="website" value={website} onChange={e => setWebsite(e.target.value)} hidden tabIndex={-1} autoComplete="off" />
+          {fieldError && <p id="contact-field-error" role="alert">{fieldError}</p>}
+
           <button
             className="nr-tunnel__next"
-            onClick={handleNext}
+            type="submit"
             disabled={!current.trim() || sending}
           >
             {step < STEPS.length - 1 ? (
               <>Continuer <span className="nr-tunnel__arrow">&rarr;</span></>
             ) : (
-              sending ? 'Envoi...' : 'Envoyer ma demande \u2192'
+              sending ? 'Envoi...' : 'Envoyer ma demande →'
             )}
           </button>
 
           {step > 0 && (
             <button
               className="nr-tunnel__back"
-              onClick={() => { setStep(s => s - 1); setCurrent(answers[STEPS[step-1].id] || ''); }}
+              type="button"
+              disabled={sending}
+              onClick={() => {
+                setAnswers(previous => ({ ...previous, [currentStep.id]: current }));
+                setStep(s => s - 1);
+                setCurrent(answers[STEPS[step-1].id] || '');
+                setFieldError('');
+              }}
             >
               &larr; Retour
             </button>
           )}
-        </div>
+        </form>
       </div>
 
       <p className="nr-tunnel__reassure">
@@ -185,7 +218,7 @@ export default function ContactTunnel() {
   );
 }
 
-function TunnelSuccess({ answers }) {
+function TunnelSuccess({ answers, confirmationSent }) {
   return (
     <section className="nr-tunnel nr-tunnel--success">
       <div className="nr-tunnel__body">
@@ -203,7 +236,11 @@ function TunnelSuccess({ answers }) {
           <span>{answers.lieu}</span>
         </div>
         <p className="nr-tunnel__success-sub">
-          Un email de confirmation a été envoyé à <strong>{answers.email}</strong>
+          {confirmationSent ? (
+            <>Un email de confirmation a été envoyé à <strong>{answers.email}</strong></>
+          ) : (
+            <>Votre demande a bien été transmise, mais l’e-mail de confirmation n’a pas pu être envoyé. Vous n’avez pas besoin de renvoyer le formulaire.</>
+          )}
         </p>
       </div>
     </section>

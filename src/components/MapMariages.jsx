@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import MagneticWord from '@/components/MagneticWord';
+import 'leaflet/dist/leaflet.css';
+
+const WORLD_BOUNDS = [[-85.05112878, -180], [85.05112878, 180]];
+const OVERVIEW_CENTER = [15, -10];
 
 const MARIAGES = [
   { lat: 46.32, lng: -0.46, lieu: 'Niort' },
@@ -20,13 +24,17 @@ const MARIAGES = [
 
 export default function MapMariages() {
   const mapRef       = useRef(null);
-  const instanceRef  = useRef(null);
   const [visible, setVisible] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   // Only load leaflet when the section scrolls into view
   useEffect(() => {
     const el = mapRef.current;
     if (!el) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setVisible(true); io.disconnect(); }
     }, { rootMargin: '200px' });
@@ -35,64 +43,109 @@ export default function MapMariages() {
   }, []);
 
   useEffect(() => {
-    if (!visible || instanceRef.current || !mapRef.current) return;
+    if (!visible || !mapRef.current) return;
+    let cancelled = false;
+    let map;
 
-    import('leaflet').then(L => {
-      // Import leaflet CSS dynamically
-      if (!document.querySelector('link[href*="leaflet"]')) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.appendChild(link);
-      }
+    import('leaflet').then(module => {
+      if (cancelled || !mapRef.current) return;
+      const L = module.default || module;
 
-      delete L.Icon.Default.prototype._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: '/leaflet/marker-icon-2x.png',
-        iconUrl:       '/leaflet/marker-icon.png',
-        shadowUrl:     '/leaflet/marker-shadow.png',
-      });
-
-      const map = L.map(mapRef.current, {
-        center:          [46.5, 2.5],
-        zoom:            5,
-        zoomControl:     true,
+      map = L.map(mapRef.current, {
+        minZoom:         0,
+        zoomSnap:        0,
+        maxBounds:       WORLD_BOUNDS,
+        maxBoundsViscosity: 1,
+        inertia:         false,
+        bounceAtZoomLimits: false,
+        zoomControl:     false,
         scrollWheelZoom: false,
-        attributionControl: false,
       });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      let keepWorldView = true;
+      let fittingWorld = false;
+      const updateDragging = () => {
+        const atWorldView = map.getZoom() <= map.getMinZoom() + 0.000001;
+        if (atWorldView) {
+          map.dragging.disable();
+          keepWorldView = true;
+          map.panTo(OVERVIEW_CENTER, { animate: false });
+        } else {
+          map.dragging.enable();
+        }
+      };
+      const updateWorldLimits = () => {
+        fittingWorld = true;
+        // Recalculate the minimum for this screen without the previous limit.
+        map.setMinZoom(0);
+        // Fill the viewport rather than fitting a small globe inside the frame.
+        const worldZoom = map.getBoundsZoom(WORLD_BOUNDS, true);
+        if (keepWorldView) {
+          map.setView(OVERVIEW_CENTER, worldZoom, { animate: false });
+        } else if (map.getZoom() < worldZoom) {
+          map.setZoom(worldZoom, { animate: false });
+        }
+        map.setMinZoom(worldZoom);
+        fittingWorld = false;
+        updateDragging();
+      };
+      updateWorldLimits();
+      map.on('zoomstart', () => {
+        if (!fittingWorld) keepWorldView = false;
+      });
+      map.on('zoomend', () => {
+        if (!fittingWorld) updateDragging();
+      });
+      map.on('resize', updateWorldLimits);
+
+      L.control.zoom({
+        position: 'bottomright',
+        zoomInTitle: 'Agrandir la carte',
+        zoomOutTitle: 'Réduire la carte',
+      }).addTo(map);
+      map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        noWrap: true,
+        bounds: WORLD_BOUNDS,
+        className: 'nr-map-tiles',
+        referrerPolicy: 'strict-origin-when-cross-origin',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
 
       const goldIcon = L.divIcon({
-        className: '',
+        className: 'nr-map-pin',
         html: `<div class="nr-map-marker"></div>`,
-        iconSize:   [12, 12],
-        iconAnchor: [6, 6],
+        iconSize:   [20, 20],
+        iconAnchor: [10, 10],
+        popupAnchor: [0, -16],
       });
 
       MARIAGES.forEach(m => {
-        L.marker([m.lat, m.lng], { icon: goldIcon })
+        L.marker([m.lat, m.lng], { icon: goldIcon, title: m.lieu, riseOnHover: true })
           .addTo(map)
           .bindPopup(`
             <div class="nr-map-popup">
+              <span>Un lieu, une histoire</span>
               <strong>${m.lieu}</strong>
-              <span>${m.annee}</span>
             </div>
           `, { className: 'nr-map-popup-wrapper', closeButton: false });
       });
 
-      instanceRef.current = map;
-    }).catch(console.error);
+    }).catch(error => {
+      if (cancelled) return;
+      map?.remove();
+      map = null;
+      setLoadError(true);
+      console.error('Impossible de charger la carte des mariages.', error);
+    });
 
     return () => {
-      if (instanceRef.current) {
-        instanceRef.current.remove();
-        instanceRef.current = null;
-      }
+      cancelled = true;
+      map?.remove();
     };
-  }, []);
+  }, [visible]);
 
   return (
     <section className="nr-map-section">
@@ -102,7 +155,14 @@ export default function MapMariages() {
           60+ <MagneticWord>mariages</MagneticWord> à travers<br /><em>la France &amp; l&apos;international</em>
         </h2>
       </div>
-      <div ref={mapRef} className="nr-map-container" />
+      <div className="nr-map-frame">
+        <div className="nr-map-caption" aria-hidden="true">
+          <span className="nr-map-caption__line" />
+          Quelques lieux de reportages
+        </div>
+        <div ref={mapRef} className="nr-map-container" role="region" aria-label="Carte des lieux de mariage" />
+      </div>
+      {loadError && <p role="status">La carte est momentanément indisponible.</p>}
     </section>
   );
 }

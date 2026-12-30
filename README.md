@@ -1,0 +1,57 @@
+# Nerium Photographie
+
+Site Next.js, React et CSS personnalisé.
+
+Node.js 20.9 minimum est requis par la version de Sharp utilisée. Le projet est vérifié localement avec Node.js 22.
+
+## Développement
+
+Depuis `mon-site-photo` :
+
+```sh
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
+```
+
+Arrêter le serveur de développement avant de lancer `npm run build` dans le même dossier : les deux commandes écrivent dans `.next`. Pour les exécuter simultanément, utiliser une copie de travail séparée avec ses propres dépendances et son propre cache.
+
+## Maintenance des dépendances
+
+Next.js et `eslint-config-next` sont alignés sur 15.5.31, avec React et React DOM sur 19.1.10. Le verrouillage inclut Sharp 0.35.6 et les mises à jour compatibles des dépendances transitives.
+
+La surcharge ciblée `overrides.next.postcss` impose PostCSS 8.5.35 : Next.js 15.5.31 déclare encore la version 8.4.31, concernée par des [avis de sécurité](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp). Réexaminer cette surcharge lors des prochaines mises à jour de Next.js. Les vérifications de compatibilité couvrent la compilation CSS et l’optimisation d’une image AVIF.
+
+Exécuter `npm audit` dans l’application et dans le dossier parent pour contrôler les deux fichiers de verrouillage. Le résultat décrit les avis connus au moment du contrôle, sans garantir l’absence de toute vulnérabilité.
+
+## Formulaire de contact
+
+Configurer ces variables dans `.env.local` et chez l’hébergeur, sans les committer :
+
+| Variable | Rôle |
+| --- | --- |
+| `RESEND_API_KEY` | Clé privée Resend, obligatoire. |
+| `CONTACT_FROM_EMAIL` | Expéditeur, par exemple `Nerium Photographie <contact@votre-domaine.fr>`. Utiliser un domaine vérifié dans Resend en production. |
+| `CONTACT_TO_EMAIL` | Destinataire des demandes. Par défaut : adresse du photographe déjà utilisée par le site. |
+
+Sans `CONTACT_FROM_EMAIL`, l’expéditeur reste `onboarding@resend.dev`. Cette adresse de test ne permet d’envoyer qu’à l’adresse associée au compte Resend : les confirmations aux visiteurs nécessitent un domaine vérifié. Voir la [documentation Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain).
+
+Le serveur valide les cinq champs, refuse les requêtes de plus de 24 Kio et échappe le contenu inséré dans les e-mails HTML. La notification au photographe doit être acceptée par Resend avant l’envoi de la confirmation. Si seule la confirmation échoue, l’interface indique que la demande a été transmise, sans inviter à la renvoyer. Une acceptation par Resend ne garantit pas la livraison en boîte de réception.
+
+Une protection élémentaire limite les soumissions valides à 3 par adresse e-mail et à 20 au total par fenêtre de 15 minutes. Elle est conservée en mémoire dans chaque instance et se réinitialise au redémarrage. Pour un hébergement à plusieurs instances ou une protection renforcée contre le spam, utiliser une limitation partagée ou une protection au niveau de l’hébergeur. Un champ piège complète cette protection.
+
+`npm test` utilise le module de test natif de Node.js et simule le fournisseur d’e-mails : aucun e-mail réel n’est envoyé. Un essai réel reste nécessaire après configuration de Resend.
+
+## Carte des mariages
+
+Le fond standard OpenStreetMap remplace CARTO et ne nécessite aucune clé API. Les marqueurs et leurs infobulles restent gérés par Leaflet ; ses styles sont servis par l’application.
+
+Un filtre CSS appliqué uniquement aux tuiles donne un fond sombre et désaturé. Les marqueurs, les contrôles et les attributions gardent leurs propres couleurs.
+
+La vue d’ouverture remplit le cadre, sans répétition du fond, avec les lieux de mariage visibles en France et dans l’Oregon. Son zoom minimal est calculé pour couvrir toute la surface sans marges vides. Le cadrage s’adapte à l’écran et préserve le zoom choisi par le visiteur lorsque les limites le permettent.
+
+Le dézoom est limité à cette vue générale et rétablit le cadrage d’ouverture. À ce niveau, le déplacement à la souris est désactivé ; après un zoom, les déplacements sont autorisés à l’intérieur des limites du monde, sans débordement élastique.
+
+Les tuiles sont demandées directement par le navigateur à `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Conserver l’attribution visible, le cache HTTP du navigateur et l’envoi du référent. Ne pas ajouter de téléchargement massif ni de mode hors ligne. Le service public n’offre pas de garantie de disponibilité ; voir sa [politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).
