@@ -48,4 +48,8 @@ Une protection élémentaire limite les soumissions valides à 3 par adresse e-m
 
 Le fond standard OpenStreetMap remplace CARTO et ne nécessite aucune clé API. Les marqueurs et leurs infobulles restent gérés par Leaflet ; ses styles sont servis par l’application.
 
+Un filtre CSS appliqué uniquement aux tuiles donne un fond sombre et désaturé. Les marqueurs, les contrôles et les attributions gardent leurs propres couleurs.
+
+La première vue affiche le monde entier, sans répétition du fond. Ce cadrage s’adapte à la taille de l’écran ; après un zoom choisi par le visiteur, le redimensionnement préserve ce niveau de zoom.
+
 Les tuiles sont demandées directement par le navigateur à `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Conserver l’attribution visible, le cache HTTP du navigateur et l’envoi du référent. Ne pas ajouter de téléchargement massif ni de mode hors ligne. Le service public n’offre pas de garantie de disponibilité ; voir sa [politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import MagneticWord from '@/components/MagneticWord';
 import 'leaflet/dist/leaflet.css';
 
+const WORLD_BOUNDS = [[-85.05112878, -180], [85.05112878, 180]];
+
 const MARIAGES = [
   { lat: 46.32, lng: -0.46, lieu: 'Niort' },
   { lat: 46.58, lng: 0.34,  lieu: 'Poitiers' },
@@ -49,30 +51,59 @@ export default function MapMariages() {
       const L = module.default || module;
 
       map = L.map(mapRef.current, {
-        center:          [46.5, 2.5],
-        zoom:            5,
-        zoomControl:     true,
+        minZoom:         0,
+        zoomSnap:        0,
+        maxBounds:       WORLD_BOUNDS,
+        zoomControl:     false,
         scrollWheelZoom: false,
       });
 
+      let keepWorldView = true;
+      let fittingWorld = false;
+      const showWorld = () => {
+        fittingWorld = true;
+        map.fitWorld({ padding: [12, 12], animate: false });
+        fittingWorld = false;
+      };
+      showWorld();
+      map.on('zoomstart', () => {
+        if (!fittingWorld) keepWorldView = false;
+      });
+      map.on('resize', () => {
+        // Keep the overview responsive until the visitor chooses another zoom.
+        if (keepWorldView) showWorld();
+      });
+
+      L.control.zoom({
+        position: 'bottomright',
+        zoomInTitle: 'Agrandir la carte',
+        zoomOutTitle: 'Réduire la carte',
+      }).addTo(map);
+      map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        noWrap: true,
+        bounds: WORLD_BOUNDS,
+        className: 'nr-map-tiles',
         referrerPolicy: 'strict-origin-when-cross-origin',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
 
       const goldIcon = L.divIcon({
-        className: '',
+        className: 'nr-map-pin',
         html: `<div class="nr-map-marker"></div>`,
-        iconSize:   [12, 12],
-        iconAnchor: [6, 6],
+        iconSize:   [20, 20],
+        iconAnchor: [10, 10],
+        popupAnchor: [0, -16],
       });
 
       MARIAGES.forEach(m => {
-        L.marker([m.lat, m.lng], { icon: goldIcon, title: m.lieu })
+        L.marker([m.lat, m.lng], { icon: goldIcon, title: m.lieu, riseOnHover: true })
           .addTo(map)
           .bindPopup(`
             <div class="nr-map-popup">
+              <span>Un lieu, une histoire</span>
               <strong>${m.lieu}</strong>
             </div>
           `, { className: 'nr-map-popup-wrapper', closeButton: false });
@@ -100,7 +131,13 @@ export default function MapMariages() {
           60+ <MagneticWord>mariages</MagneticWord> à travers<br /><em>la France &amp; l&apos;international</em>
         </h2>
       </div>
-      <div ref={mapRef} className="nr-map-container" role="region" aria-label="Carte des lieux de mariage" />
+      <div className="nr-map-frame">
+        <div className="nr-map-caption" aria-hidden="true">
+          <span className="nr-map-caption__line" />
+          Quelques lieux de reportages
+        </div>
+        <div ref={mapRef} className="nr-map-container" role="region" aria-label="Carte des lieux de mariage" />
+      </div>
       {loadError && <p role="status">La carte est momentanément indisponible.</p>}
     </section>
   );
