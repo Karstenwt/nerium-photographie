@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/TransitionLink'
 import Reveal from '@/components/Reveal'
 import MagneticWord from '@/components/MagneticWord'
 

@@ -6,13 +6,12 @@ import PageTransition from '@/components/PageTransition'
 
 export default function PublicLayout({ children }) {
   return (
-    <>
+    <PageTransition>
       <Loader />
-      <PageTransition />
       <CustomCursor />
       <Nav />
       <main>{children}</main>
       <Footer />
-    </>
+    </PageTransition>
   )
 }

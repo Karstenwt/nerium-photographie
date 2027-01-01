@@ -414,6 +414,9 @@
 }
 .nr-page-transition--in  { animation: nr-voile-in  0.5s cubic-bezier(.76,0,.24,1) forwards; }
 .nr-page-transition--out { animation: nr-voile-out 0.5s cubic-bezier(.76,0,.24,1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .nr-page-transition { display: none; animation: none; }
+}
 @keyframes nr-voile-in  { from{transform:scaleX(0);transform-origin:left}  to{transform:scaleX(1);transform-origin:left} }
 @keyframes nr-voile-out { from{transform:scaleX(1);transform-origin:right} to{transform:scaleX(0);transform-origin:right} }
 

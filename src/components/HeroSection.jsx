@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from '@/components/TransitionLink';
 import MagneticWord from '@/components/MagneticWord';
 
 const WORDS = ['intemporelles', 'sincères', 'profondes', 'éternelles'];
@@ -122,10 +123,10 @@ export default function HeroSection() {
           Des images qui célèbrent l&apos;<MagneticWord>émotion</MagneticWord> et l&apos;<MagneticWord>authenticité</MagneticWord>
         </p>
 
-        <a href="/portfolio" className="nr-hero__cta">
+        <Link href="/portfolio" className="nr-hero__cta">
           <span className="nr-hero__cta-line" />
           Découvrir le portfolio
-        </a>
+        </Link>
       </div>
 
       {/* Indicateur scroll */}

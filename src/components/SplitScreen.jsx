@@ -1,6 +1,7 @@
 'use client';
 import { useRef } from 'react';
 import Image from 'next/image';
+import Link from '@/components/TransitionLink';
 import MagneticWord from '@/components/MagneticWord';
 
 export default function SplitScreen() {
@@ -32,7 +33,7 @@ export default function SplitScreen() {
           J&apos;accompagne des couples qui souhaitent un reportage <MagneticWord>naturel</MagneticWord>, lumineux
           et <MagneticWord>sincère</MagneticWord> — sans poses forcées, juste vos moments.
         </p>
-        <a href="/a-propos" className="nr-split__link">En savoir plus</a>
+        <Link href="/a-propos" className="nr-split__link">En savoir plus</Link>
       </div>
     </section>
   );

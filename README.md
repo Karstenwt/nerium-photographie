@@ -69,3 +69,9 @@ npm run gallery:previews
 Le script détecte les galeries utilisant `Gallery`, génère les aperçus dans `public/assets/images/gallery-previews` et actualise `src/data/gallery-previews.json`. Il réutilise les fichiers inchangés et ne modifie pas les originaux. Ajouter ensemble au commit les pages concernées, les originaux, les aperçus et le manifeste actualisé. La génération nécessite les dépendances de développement, dont Sharp. Elle se fait avant le déploiement ; aucune transformation distante n’est nécessaire pour ces vignettes.
 
 L’agrandissement utilise une boîte de dialogue native : boutons précédent/suivant, flèches du clavier, fermeture avec Échap et retour du focus à la vignette. Vérifier le cadrage et la navigation sur ordinateur et mobile avant publication.
+
+## Navigation et transitions
+
+Les liens internes utilisent `TransitionLink`, construit sur `next/link`. Son gestionnaire `onNavigate` déclenche le voile de transition uniquement pour une navigation dans le même onglet vers une autre page. Les clics modifiés, les liens externes et les téléchargements gardent le comportement du navigateur ; les ancres et les liens vers la page courante passent directement par Next.js.
+
+Le fournisseur `PageTransition` entoure les pages publiques. Il annule une navigation différée lorsqu’un autre lien est choisi ou lors d’un retour dans l’historique, et nettoie ses temporisateurs au démontage. Le voile est désactivé si le visiteur préfère réduire les animations. Ne pas réintroduire d’interception globale des clics sur les liens.
