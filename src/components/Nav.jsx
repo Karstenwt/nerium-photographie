@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -16,17 +16,41 @@ export default function Nav() {
   const [scrolled,     setScrolled]     = useState(false);
   const [menuOpen,     setMenuOpen]     = useState(false);
   const [hoveredLink,  setHoveredLink]  = useState(null);
+  const menuRef = useRef(null);
+  const burgerRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    if (!menuOpen) return;
+    const menu = menuRef.current;
+    const burger = burgerRef.current;
+    const root = document.documentElement;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    if (!menu.open) menu.showModal();
+    root.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    menu.querySelector('button')?.focus();
+    return () => {
+      if (menu.open) menu.close();
+      root.style.overflow = previousRootOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      if (burger?.isConnected && burger.getClientRects().length) burger.focus({ preventScroll: true });
+    };
   }, [menuOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const onChange = () => { if (desktop.matches) setMenuOpen(false); };
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, []);
 
   return (
     <>
@@ -49,18 +73,41 @@ export default function Nav() {
         </ul>
 
         <button
+          ref={burgerRef}
+          type="button"
           className={`nr-nav__burger ${menuOpen ? 'nr-nav__burger--open' : ''}`}
           onClick={() => setMenuOpen(v => !v)}
-          aria-label="Menu"
+          aria-label="Ouvrir le menu"
+          aria-expanded={menuOpen}
+          aria-controls="navigation-mobile"
+          aria-haspopup="dialog"
         >
           <span /><span /><span />
         </button>
       </nav>
 
-      <div className={`nr-menu ${menuOpen ? 'nr-menu--open' : ''}`}>
-        <button className="nr-menu__close" onClick={() => setMenuOpen(false)}>✕ Fermer</button>
+      <dialog
+        ref={menuRef}
+        id="navigation-mobile"
+        className={`nr-menu ${menuOpen ? 'nr-menu--open' : ''}`}
+        aria-label="Menu de navigation"
+        onCancel={event => { event.preventDefault(); setMenuOpen(false); }}
+        onClose={() => { if (!menuRef.current?.open) setMenuOpen(false); }}
+        onKeyDown={event => {
+          if (event.key !== 'Tab') return;
+          const controls = [...event.currentTarget.querySelectorAll('button, a[href]')];
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault(); last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first?.focus();
+          }
+        }}
+      >
+        <button type="button" className="nr-menu__close" onClick={() => setMenuOpen(false)}>✕ Fermer</button>
 
-        <nav className="nr-menu__links">
+        <nav className="nr-menu__links" aria-label="Navigation principale mobile">
           {NAV_LINKS.map((link, i) => (
             <Link
               key={link.href}
@@ -75,7 +122,7 @@ export default function Nav() {
         </nav>
 
         <p className="nr-menu__sub">Nerium Photographie · Deux-Sèvres · France &amp; International</p>
-      </div>
+      </dialog>
     </>
   );
 }
