@@ -83,3 +83,29 @@ La préférence `prefers-reduced-motion` est suivie en direct. Lorsqu’elle est
 Les effets de souris sont réservés aux périphériques avec survol et pointeur précis. Le curseur cesse sa boucle lorsque son anneau est stabilisé ; les particules et leurs temporisateurs sont supprimés au nettoyage. Le moteur magnétique est partagé entre les mots présents, puis arrêté et son canevas retiré lorsque le dernier mot disparaît. Les temporisateurs du tambour et de l’écran d’ouverture sont tous nettoyés.
 
 Pour contrôler cette préférence dans Chrome, utiliser les outils de développement → More tools → Rendering → Emulate CSS media feature `prefers-reduced-motion`, puis choisir `reduce`. Vérifier aussi un retour au mode normal et plusieurs navigations depuis et vers l’accueil.
+
+## Import des anciennes galeries Wix
+
+`scripts/download_and_convert.sh` utilise désormais `import-gallery.mjs`, avec Node.js et la dépendance Sharp déjà présente dans l’application. Il ne nécessite plus Python, curl ni avifenc. L’extracteur Wix historique reste séparé et n’est jamais lancé automatiquement.
+
+La liste JSON doit contenir les galeries, leurs identifiants de médias Wix dans `mediaUrls` et un `totalItemsCount` cohérent. Les listes complètes sous `items[].mediaUrl` sont également acceptées. Les noms de fichiers suivent l’ordre de cette liste : conserver cet ordre lors d’une reprise.
+
+Depuis l’application, commencer par la simulation :
+
+```sh
+npm run gallery:import -- --input /chemin/gallery_results.json
+```
+
+La simulation ne télécharge rien et ne crée aucun fichier. Pour importer les nouvelles photos :
+
+```sh
+npm run gallery:import -- --input /chemin/gallery_results.json --apply
+```
+
+Le dossier de destination par défaut est `public/assets/images/portfolio` de ce dépôt ; `--output /chemin/dossier` permet d’en choisir un autre. Le point d’entrée shell accepte les mêmes arguments, depuis n’importe quel dossier. Sans `--input`, la liste est lue dans `/tmp/gallery_results.json`, comme dans l’ancien outil.
+
+L’import valide la liste complète et les destinations avant de commencer. Il conserve tous les AVIF existants, y compris ceux absents de la liste. Chaque nouvelle photo est orientée, limitée à 2400 pixels sans agrandissement, convertie en AVIF (qualité 60), décodée pour vérification puis publiée sans écrasement. Les téléchargements sont limités à 32 Mio et 30 secondes, avec deux conversions simultanées au maximum.
+
+En cas d’échec, le script nettoie ses fichiers temporaires, signale la photo concernée et termine avec un code d’erreur. Les photos déjà importées restent disponibles ; relancer la même liste ne traite que les fichiers manquants. Après l’import, actualiser les pages concernées et lancer `npm run gallery:previews`, puis vérifier localement les galeries.
+
+`npm test` inclut les essais d’import sur des images synthétiques et des téléchargements simulés, dans des dossiers temporaires. Ces tests ne téléchargent aucune photo réelle et ne modifient pas les galeries du site.

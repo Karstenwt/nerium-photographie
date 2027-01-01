@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test src/lib/*.test.mjs",
-    "gallery:previews": "node scripts/generate-gallery-previews.mjs"
+    "test": "node --test src/lib/*.test.mjs scripts/*.test.mjs",
+    "gallery:previews": "node scripts/generate-gallery-previews.mjs",
+    "gallery:import": "node scripts/import-gallery.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
