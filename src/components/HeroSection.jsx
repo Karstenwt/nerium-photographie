@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from '@/components/TransitionLink';
 import MagneticWord from '@/components/MagneticWord';
+import useMediaQuery from '@/hooks/useMediaQuery';
 
 const WORDS = ['intemporelles', 'sincères', 'profondes', 'éternelles'];
 const WORD_H = 72;
@@ -18,51 +19,66 @@ export default function HeroSection() {
   const trackRef    = useRef(null);
   const mediaRef    = useRef(null);
   const [slideIdx, setSlideIdx] = useState(0);
-  const drumIdx     = useRef(0);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Morphing photos
   useEffect(() => {
+    if (reducedMotion) return;
     const iv = setInterval(() => {
       setSlideIdx(i => (i + 1) % HERO_PHOTOS.length);
     }, 4000);
     return () => clearInterval(iv);
-  }, []);
+  }, [reducedMotion]);
 
   // Tambour mot rotatif
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
+    track.style.transition = 'none';
+    track.style.transform = 'translateY(0)';
+    if (reducedMotion) return;
+    let drumIndex = 0;
+    let interval;
+    let resetTimer;
     const timer = setTimeout(() => {
-      const iv = setInterval(() => {
-        drumIdx.current++;
+      interval = setInterval(() => {
+        drumIndex++;
         track.style.transition = 'transform 0.55s cubic-bezier(0.4,0,0.2,1)';
-        track.style.transform  = `translateY(-${drumIdx.current * WORD_H}px)`;
-
-        if (drumIdx.current >= WORDS.length) {
-          setTimeout(() => {
+        track.style.transform = `translateY(-${drumIndex * WORD_H}px)`;
+        if (drumIndex >= WORDS.length) {
+          resetTimer = setTimeout(() => {
             track.style.transition = 'none';
-            track.style.transform  = 'translateY(0)';
-            drumIdx.current = 0;
+            track.style.transform = 'translateY(0)';
+            drumIndex = 0;
           }, 580);
         }
       }, 2800);
-      return () => clearInterval(iv);
     }, 3200);
 
-    return () => clearTimeout(timer);
-  }, []);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+      clearTimeout(resetTimer);
+      track.style.transition = 'none';
+      track.style.transform = 'translateY(0)';
+    };
+  }, [reducedMotion]);
 
   // Parallaxe au scroll
   useEffect(() => {
     const media = mediaRef.current;
     if (!media) return;
+    if (reducedMotion) { media.style.transform = ''; return; }
     const onScroll = () => {
       media.style.transform = `translateY(${window.scrollY * 0.35}px)`;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      media.style.transform = '';
+    };
+  }, [reducedMotion]);
 
   return (
     <section className="nr-hero">
@@ -74,7 +90,7 @@ export default function HeroSection() {
             key={src}
             src={src}
             alt="Photographie de mariage"
-            className={`nr-hero__slide ${i === slideIdx ? 'nr-hero__slide--active' : ''}`}
+            className={`nr-hero__slide ${i === (reducedMotion ? 0 : slideIdx) ? 'nr-hero__slide--active' : ''}`}
             width={1920} height={1080}
             priority={i === 0}
             loading={i === 0 ? 'eager' : 'lazy'}

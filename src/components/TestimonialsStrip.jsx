@@ -27,7 +27,7 @@ export default function TestimonialsStrip() {
     <section className="nr-testimonials-strip">
       <div className="nr-testimonials-strip__track">
         {items.map((t, i) => (
-          <div key={i} className="nr-testimonials-strip__item">
+          <div key={i} aria-hidden={i >= TESTIMONIALS.length ? true : undefined} className="nr-testimonials-strip__item">
             <p className="nr-testimonials-strip__text">&ldquo;{t.text}&rdquo;</p>
             <p className="nr-testimonials-strip__author">— {t.author}</p>
           </div>

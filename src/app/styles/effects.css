@@ -99,7 +99,7 @@
 /* Burger */
 .nr-nav__burger {
   display: none; flex-direction: column; gap: 5px;
-  background: none; border: none; cursor: none; padding: 4px;
+  background: none; border: none; cursor: pointer; padding: 4px;
 }
 .nr-nav__burger span { display: block; width: 24px; height: 1px; background: var(--nr-fg); transition: transform var(--nr-t), opacity 0.2s; }
 .nr-nav__burger--open span:nth-child(1) { transform: rotate(45deg) translate(4px,4px); }
@@ -124,7 +124,7 @@
 .nr-menu__close {
   position: absolute; top: 24px; right: 52px;
   font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: rgba(201,160,87,0.5); background: none; border: none; cursor: none;
+  color: rgba(201,160,87,0.5); background: none; border: none; cursor: pointer;
   opacity: 0; transition: opacity 0.4s 0.3s;
 }
 .nr-menu--open .nr-menu__close { opacity: 1; }
