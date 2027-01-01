@@ -50,6 +50,8 @@ Le serveur valide les cinq champs, refuse les requêtes de plus de 24 Kio et éc
 
 Une protection élémentaire limite les soumissions valides à 3 par adresse e-mail et à 20 au total par fenêtre de 15 minutes. Elle est conservée en mémoire dans chaque instance et se réinitialise au redémarrage. Pour un hébergement à plusieurs instances ou une protection renforcée contre le spam, utiliser une limitation partagée ou une protection au niveau de l’hébergeur. Un champ piège complète cette protection.
 
+Le formulaire expose son étape et sa progression aux technologies d’assistance. Le focus passe au champ de l’étape courante, y compris après une erreur serveur, puis au titre du résultat après l’envoi. L’attente est annoncée par une zone de statut ; un verrou empêche les soumissions simultanées. Les réponses sont conservées lors d’un retour ou d’une nouvelle tentative.
+
 `npm test` utilise le module de test natif de Node.js et simule le fournisseur d’e-mails : aucun e-mail réel n’est envoyé. Un essai réel reste nécessaire après configuration de Resend.
 
 ## Carte des mariages

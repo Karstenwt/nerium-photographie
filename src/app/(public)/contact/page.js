@@ -9,6 +9,7 @@ export const metadata = {
 export default function Contact() {
   return (
     <div style={{ paddingTop: '80px' }}>
+      <h1 className="sr-only">Contact — Parlons de votre mariage</h1>
       <ContactTunnel />
     </div>
   )
