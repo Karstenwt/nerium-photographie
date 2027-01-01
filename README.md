@@ -18,6 +18,14 @@ npm run build
 
 Arrêter le serveur de développement avant de lancer `npm run build` dans le même dossier : les deux commandes écrivent dans `.next`. Pour les exécuter simultanément, utiliser une copie de travail séparée avec ses propres dépendances et son propre cache.
 
+## Contrôles automatiques
+
+Le workflow `.github/workflows/ci.yml` s’exécute sur chaque pull request vers `main`, à chaque push sur `main` et manuellement depuis l’onglet Actions de GitHub. Sous Ubuntu et Node.js 22, il installe les dépendances avec `npm ci`, lance ESLint sans avertissement accepté, les tests, la vérification de syntaxe Bash et la compilation de production.
+
+Les tests simulent les e-mails et les téléchargements de photos. Aucune clé Resend ni variable de production n’est fournie au workflow. Les actions sont verrouillées sur des commits précis, le jeton GitHub dispose de droits de lecture et le cache conserve les téléchargements npm. Les exécutions dépassées d’une même branche sont annulées.
+
+Attendre la réussite de « Qualité et compilation » et de Vercel avant de fusionner. Vercel assure le déploiement de production après fusion dans `main`. Ce workflow ajoute un statut de vérification ; les règles de protection de branche restent configurées séparément dans GitHub.
+
 ## Maintenance des dépendances
 
 Next.js et `eslint-config-next` sont alignés sur 15.5.31, avec React et React DOM sur 19.1.10. Le verrouillage inclut Sharp 0.35.6 et les mises à jour compatibles des dépendances transitives.
