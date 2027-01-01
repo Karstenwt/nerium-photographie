@@ -26,6 +26,12 @@ Les tests simulent les e-mails et les téléchargements de photos. Aucune clé R
 
 Attendre la réussite de « Qualité et compilation » et de Vercel avant de fusionner. Vercel assure le déploiement de production après fusion dans `main`. Ce workflow ajoute un statut de vérification ; les règles de protection de branche restent configurées séparément dans GitHub.
 
+## Points d’entrée des pages
+
+L’accueil est défini dans `src/app/(public)/page.js`, avec les composants interactifs spécialisés comme `HeroSection` et `StatsBar`. Le portfolio est défini dans `src/app/(public)/portfolio/page.js` ; son filtre interactif est `PortfolioFilter.jsx`. Les listes de galeries restent rendues côté serveur.
+
+Les copies temporaires de styles sous `src/app/styles/*.tmp` sont ignorées par Git. Modifier les feuilles CSS importées par `src/app/globals.css`.
+
 ## Maintenance des dépendances
 
 Next.js et `eslint-config-next` sont alignés sur 15.5.31, avec React et React DOM sur 19.1.10. Le verrouillage inclut Sharp 0.35.6 et les mises à jour compatibles des dépendances transitives.
