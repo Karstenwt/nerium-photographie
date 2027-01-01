@@ -1,38 +1,65 @@
 'use client';
-import { useEffect, useRef } from 'react';
+
+import { createContext, useCallback, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 
-export default function PageTransition() {
+export const PageTransitionContext = createContext(null);
+
+export default function PageTransition({ children }) {
   const ref = useRef(null);
+  const navigationTimer = useRef(null);
+  const releaseTimer = useRef(null);
+  const exitTimer = useRef(null);
   const router = useRouter();
   const pathname = usePathname();
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.classList.remove('nr-page-transition--in');
-    el.classList.add('nr-page-transition--out');
-    const t = setTimeout(() => el.classList.remove('nr-page-transition--out'), 600);
-    return () => clearTimeout(t);
-  }, [pathname]);
+  const reset = useCallback(() => {
+    clearTimeout(navigationTimer.current);
+    clearTimeout(releaseTimer.current);
+    clearTimeout(exitTimer.current);
+    ref.current?.classList.remove('nr-page-transition--in', 'nr-page-transition--out');
+  }, []);
+
+  const navigate = useCallback((href, { replace, scroll } = {}) => {
+    reset();
+    if (typeof href !== 'string') return false;
+    const destination = new URL(href, window.location.href);
+    if (destination.origin !== window.location.origin ||
+        destination.pathname === window.location.pathname ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+
+    ref.current?.classList.add('nr-page-transition--in');
+    navigationTimer.current = setTimeout(() => {
+      if (replace) router.replace(href, { scroll });
+      else router.push(href, { scroll });
+    }, 500);
+    // Release the curtain if a route cannot finish loading.
+    releaseTimer.current = setTimeout(reset, 10000);
+    return true;
+  }, [reset, router]);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    reset();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    ref.current?.classList.add('nr-page-transition--out');
+    exitTimer.current = setTimeout(() => {
+      ref.current?.classList.remove('nr-page-transition--out');
+    }, 600);
+    return reset;
+  }, [pathname, reset]);
 
-    const onClick = (e) => {
-      const link = e.target.closest('a[href]');
-      if (!link) return;
-      const href = link.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto')) return;
-      e.preventDefault();
-      el.classList.add('nr-page-transition--in');
-      setTimeout(() => { router.push(href); }, 500);
+  useEffect(() => {
+    window.addEventListener('popstate', reset);
+    return () => {
+      window.removeEventListener('popstate', reset);
+      reset();
     };
+  }, [reset]);
 
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
-  }, [router]);
-
-  return <div ref={ref} className="nr-page-transition" />;
+  return (
+    <PageTransitionContext.Provider value={navigate}>
+      <div ref={ref} className="nr-page-transition" aria-hidden="true" />
+      {children}
+    </PageTransitionContext.Provider>
+  );
 }

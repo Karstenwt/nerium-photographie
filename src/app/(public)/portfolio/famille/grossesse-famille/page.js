@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/TransitionLink'
 import Image from 'next/image'
 import Gallery from '@/components/Gallery'
 import MagneticWord from '@/components/MagneticWord'

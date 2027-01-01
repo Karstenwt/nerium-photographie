@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/TransitionLink'
 import MagneticWord from '@/components/MagneticWord'
 import HeroSection from '@/components/HeroSection'
 import StatsBar from '@/components/StatsBar'
