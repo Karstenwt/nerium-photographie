@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import MagneticWord from '@/components/MagneticWord';
 import { CONTACT_LIMITS, validateContactField } from '@/lib/contact-validation.mjs';
 
@@ -52,13 +52,21 @@ export default function ContactTunnel() {
   const [fieldError, setFieldError] = useState('');
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [website, setWebsite] = useState('');
+  const fieldRef = useRef(null);
+  const resultHeadingRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   const currentStep = STEPS[step];
   const progress    = ((step) / STEPS.length) * 100;
 
+  useEffect(() => {
+    if (error || sent) resultHeadingRef.current?.focus();
+    else if (!sending) fieldRef.current?.focus();
+  }, [step, error, sent, sending, fieldError]);
+
   const handleNext = (event) => {
     event.preventDefault();
-    if (sending) return;
+    if (inFlightRef.current) return;
     const validationError = validateContactField(currentStep.id, current);
     setFieldError(validationError || '');
     if (validationError) return;
@@ -74,6 +82,8 @@ export default function ContactTunnel() {
   };
 
   const handleSubmit = async (data) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setSending(true);
     setError(false);
     try {
@@ -98,25 +108,26 @@ export default function ContactTunnel() {
     } catch {
       setError('La connexion a été interrompue. Si vous avez déjà reçu une confirmation, votre demande a été transmise.');
     } finally {
+      inFlightRef.current = false;
       setSending(false);
     }
   };
 
   if (sent) {
-    return <TunnelSuccess answers={answers} confirmationSent={confirmationSent} />;
+    return <TunnelSuccess answers={answers} confirmationSent={confirmationSent} headingRef={resultHeadingRef} />;
   }
 
   if (error) {
     return (
-      <section className="nr-tunnel nr-tunnel--success">
+      <section className="nr-tunnel nr-tunnel--success" aria-labelledby="contact-result-title">
         <div className="nr-tunnel__body">
-          <div className="nr-tunnel__success-icon">✕</div>
-          <h3 className="nr-tunnel__success-title">Une erreur est survenue</h3>
-          <p className="nr-tunnel__success-text">
+          <div className="nr-tunnel__success-icon" aria-hidden="true">✕</div>
+          <h2 ref={resultHeadingRef} id="contact-result-title" className="nr-tunnel__success-title" tabIndex={-1} aria-describedby="contact-result-text">Une erreur est survenue</h2>
+          <p className="nr-tunnel__success-text" id="contact-result-text">
             {error} Vous pouvez aussi me contacter directement à{' '}
             <a href="mailto:nerium.photographie@gmail.com">nerium.photographie@gmail.com</a>.
           </p>
-          <button className="nr-tunnel__next" onClick={() => setError(false)}>
+          <button type="button" className="nr-tunnel__next" onClick={() => setError(false)}>
             Réessayer
           </button>
         </div>
@@ -125,8 +136,8 @@ export default function ContactTunnel() {
   }
 
   return (
-    <section className="nr-tunnel">
-      <div className="nr-tunnel__progress">
+    <section className="nr-tunnel" aria-labelledby="contact-question">
+      <div className="nr-tunnel__progress" role="progressbar" aria-label="Étapes terminées" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={step}>
         <div
           className="nr-tunnel__progress-bar"
           style={{ width: `${progress}%` }}
@@ -134,34 +145,39 @@ export default function ContactTunnel() {
       </div>
 
       <div className="nr-tunnel__body">
-        <form className="nr-tunnel__step" key={step} onSubmit={handleNext}>
+        <form className="nr-tunnel__step" key={step} onSubmit={handleNext} aria-labelledby="contact-question" aria-busy={sending}>
 
-          <p className="nr-tunnel__step-num">
-            {step + 1} <span>/ {STEPS.length}</span>
+          <p className="nr-tunnel__step-num" id="contact-step">
+            <span className="sr-only">Étape </span>{step + 1} <span aria-hidden="true">/ {STEPS.length}</span><span className="sr-only"> sur {STEPS.length}</span>
           </p>
 
-          <h3 className="nr-tunnel__question" id="contact-question">
-            {currentStep.icon} {currentStep.question}
-          </h3>
+          <h2 className="nr-tunnel__question" id="contact-question">
+            <span aria-hidden="true">{currentStep.icon}</span> {currentStep.question}
+          </h2>
 
           {currentStep.type === 'textarea' ? (
             <textarea
+              ref={fieldRef}
+              id={`contact-${currentStep.id}`}
+              autoComplete="off"
               className="nr-tunnel__input nr-tunnel__textarea"
               placeholder={currentStep.placeholder}
               value={current}
               onChange={e => { setCurrent(e.target.value); setFieldError(''); }}
               name={currentStep.id}
               aria-labelledby="contact-question"
-              aria-describedby={fieldError ? 'contact-field-error' : undefined}
+              aria-describedby={`contact-step${fieldError ? ' contact-field-error' : ''}`}
               aria-invalid={Boolean(fieldError)}
               maxLength={CONTACT_LIMITS[currentStep.id]}
               required
               disabled={sending}
-              autoFocus
               rows={4}
             />
           ) : (
             <input
+              ref={fieldRef}
+              id={`contact-${currentStep.id}`}
+              autoComplete={currentStep.id === 'email' ? 'email' : 'off'}
               className="nr-tunnel__input"
               type={currentStep.type}
               placeholder={currentStep.placeholder}
@@ -169,12 +185,11 @@ export default function ContactTunnel() {
               onChange={e => { setCurrent(e.target.value); setFieldError(''); }}
               name={currentStep.id}
               aria-labelledby="contact-question"
-              aria-describedby={fieldError ? 'contact-field-error' : undefined}
+              aria-describedby={`contact-step${fieldError ? ' contact-field-error' : ''}`}
               aria-invalid={Boolean(fieldError)}
               maxLength={CONTACT_LIMITS[currentStep.id]}
               required
               disabled={sending}
-              autoFocus
             />
           )}
 
@@ -211,6 +226,9 @@ export default function ContactTunnel() {
         </form>
       </div>
 
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {sending ? 'Envoi de votre demande en cours…' : ''}
+      </p>
       <p className="nr-tunnel__reassure">
         Réponse sous 48h &middot; Sans engagement &middot; Vos données restent privées
       </p>
@@ -218,15 +236,15 @@ export default function ContactTunnel() {
   );
 }
 
-function TunnelSuccess({ answers, confirmationSent }) {
+function TunnelSuccess({ answers, confirmationSent, headingRef }) {
   return (
-    <section className="nr-tunnel nr-tunnel--success">
+    <section className="nr-tunnel nr-tunnel--success" aria-labelledby="contact-result-title">
       <div className="nr-tunnel__body">
-        <div className="nr-tunnel__success-icon">◈</div>
-        <h3 className="nr-tunnel__success-title">
+        <div className="nr-tunnel__success-icon" aria-hidden="true">◈</div>
+        <h2 ref={headingRef} id="contact-result-title" className="nr-tunnel__success-title" tabIndex={-1} aria-describedby="contact-result-text contact-confirmation">
           Merci {answers.prenoms?.split('&')[0]?.trim()}
-        </h3>
-        <p className="nr-tunnel__success-text">
+        </h2>
+        <p className="nr-tunnel__success-text" id="contact-result-text">
           Votre message a bien été reçu. Je reviendrai vers vous très prochainement
           pour vous partager mes disponibilités pour votre <MagneticWord>mariage</MagneticWord>
           {answers.lieu ? ` à ${answers.lieu}` : ''}.
@@ -235,7 +253,7 @@ function TunnelSuccess({ answers, confirmationSent }) {
           <span>{answers.date}</span>
           <span>{answers.lieu}</span>
         </div>
-        <p className="nr-tunnel__success-sub">
+        <p className="nr-tunnel__success-sub" id="contact-confirmation">
           {confirmationSent ? (
             <>Un email de confirmation a été envoyé à <strong>{answers.email}</strong></>
           ) : (
