@@ -75,3 +75,11 @@ L’agrandissement utilise une boîte de dialogue native : boutons précédent/s
 Les liens internes utilisent `TransitionLink`, construit sur `next/link`. Son gestionnaire `onNavigate` déclenche le voile de transition uniquement pour une navigation dans le même onglet vers une autre page. Les clics modifiés, les liens externes et les téléchargements gardent le comportement du navigateur ; les ancres et les liens vers la page courante passent directement par Next.js.
 
 Le fournisseur `PageTransition` entoure les pages publiques. Il annule une navigation différée lorsqu’un autre lien est choisi ou lors d’un retour dans l’historique, et nettoie ses temporisateurs au démontage. Le voile est désactivé si le visiteur préfère réduire les animations. Ne pas réintroduire d’interception globale des clics sur les liens.
+
+## Animations et accessibilité
+
+La préférence `prefers-reduced-motion` est suivie en direct. Lorsqu’elle est activée, le diaporama, le tambour de mots, la parallaxe, les mots magnétiques et le curseur décoratif sont désactivés. Les chiffres s’affichent à leur valeur finale et les bandeaux de photos et de témoignages deviennent des grilles fixes, sans les copies nécessaires au défilement continu. Les apparitions au défilement gardent leur contenu visible.
+
+Les effets de souris sont réservés aux périphériques avec survol et pointeur précis. Le curseur cesse sa boucle lorsque son anneau est stabilisé ; les particules et leurs temporisateurs sont supprimés au nettoyage. Le moteur magnétique est partagé entre les mots présents, puis arrêté et son canevas retiré lorsque le dernier mot disparaît. Les temporisateurs du tambour et de l’écran d’ouverture sont tous nettoyés.
+
+Pour contrôler cette préférence dans Chrome, utiliser les outils de développement → More tools → Rendering → Emulate CSS media feature `prefers-reduced-motion`, puis choisir `reduce`. Vérifier aussi un retour au mode normal et plusieurs navigations depuis et vers l’accueil.

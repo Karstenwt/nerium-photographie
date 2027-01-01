@@ -16,7 +16,7 @@ export default function GalleryStrip() {
       <p className="nr-gallery-strip__label">Portfolio — Instants capturés</p>
       <div className="nr-gallery-strip__track">
         {items.map((item, i) => (
-          <div key={i} className="nr-gallery-strip__item">
+          <div key={i} aria-hidden={i >= GALLERY_ITEMS.length ? true : undefined} className="nr-gallery-strip__item">
             <Image src={item.src} alt={item.label} width={400} height={600} loading="lazy" quality={75} sizes="(max-width: 768px) 50vw, 400px" />
             <span className="nr-gallery-strip__caption">{item.label}</span>
           </div>

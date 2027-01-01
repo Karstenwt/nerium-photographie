@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import useMediaQuery from '@/hooks/useMediaQuery';
 
 const STATS = [
   { target: 60,    prefix: '',  suffix: '+', label: 'Mariages accompagnés' },
@@ -9,8 +10,9 @@ const STATS = [
 
 function useCountUp(target, duration = 1400, active = false) {
   const [value, setValue] = useState(0);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   useEffect(() => {
-    if (!active) return;
+    if (!active || reducedMotion) return;
     let current = 0;
     const step = target / (duration / 16);
     const iv = setInterval(() => {
@@ -19,8 +21,8 @@ function useCountUp(target, duration = 1400, active = false) {
       if (current >= target) clearInterval(iv);
     }, 16);
     return () => clearInterval(iv);
-  }, [active, target, duration]);
-  return value;
+  }, [active, target, duration, reducedMotion]);
+  return reducedMotion ? target : value;
 }
 
 function StatItem({ stat, active, delay }) {

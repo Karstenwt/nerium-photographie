@@ -1,5 +1,6 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import useMediaQuery from '@/hooks/useMediaQuery';
 import Image from 'next/image';
 import Link from '@/components/TransitionLink';
 import MagneticWord from '@/components/MagneticWord';
@@ -7,8 +8,18 @@ import MagneticWord from '@/components/MagneticWord';
 export default function SplitScreen() {
   const leftRef  = useRef(null);
   const rightRef = useRef(null);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const canHover = useMediaQuery('(hover: hover) and (pointer: fine)');
+
+  useEffect(() => {
+    if (reducedMotion || !canHover) {
+      if (leftRef.current) leftRef.current.style.transform = '';
+      if (rightRef.current) rightRef.current.style.transform = '';
+    }
+  }, [reducedMotion, canHover]);
 
   const onMouseMove = (e) => {
+    if (reducedMotion || !canHover) return;
     const x = (e.clientX / window.innerWidth - 0.5) * 20;
     if (leftRef.current)  leftRef.current.style.transform  = `translateX(${-x}px)`;
     if (rightRef.current) rightRef.current.style.transform = `translateX(${x}px)`;

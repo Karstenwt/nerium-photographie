@@ -1,25 +1,31 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import useMediaQuery from '@/hooks/useMediaQuery';
 
 export default function Loader() {
   const [visible, setVisible] = useState(true);
   const [leaving, setLeaving] = useState(false);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   useEffect(() => {
-    const seen = sessionStorage.getItem('nr-loaded');
+    if (!visible) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('nr-loaded'); } catch {}
+    if (reducedMotion) { setVisible(false); return; }
     if (seen) { setVisible(false); return; }
 
+    let exitTimer;
     const timer = setTimeout(() => {
       setLeaving(true);
-      setTimeout(() => {
+      exitTimer = setTimeout(() => {
         setVisible(false);
-        sessionStorage.setItem('nr-loaded', '1');
+        try { sessionStorage.setItem('nr-loaded', '1'); } catch {}
       }, 700);
     }, 2400);
 
-    return () => clearTimeout(timer);
-  }, []);
+    return () => { clearTimeout(timer); clearTimeout(exitTimer); };
+  }, [reducedMotion, visible]);
 
   if (!visible) return null;
 

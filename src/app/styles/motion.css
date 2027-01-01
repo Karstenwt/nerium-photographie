@@ -1,0 +1,54 @@
+/* Static presentation for visitors who request less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .nr-loader, .nr-cursor, .nr-cursor-ring, .nr-particle,
+  .nr-magnetic-canvas { display: none !important; }
+
+  .reveal, .nr-reveal, .nr-stat,
+  .hero-overline, .hero-text, .hero-link, .hero-scroll {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-line, .nr-hero__line,
+  .hero-title-word, .nr-hero__title-word,
+  .nr-hero__ampersand, .nr-hero__media,
+  .nr-hero__drum-track, .nr-magnetic-word,
+  .nr-split__left, .nr-split__right,
+  .editorial-media, .hero-media img,
+  .gallery-item img:hover, .nr-gallery-strip__item:hover {
+    transform: none !important;
+  }
+
+  .hero-divider, .nr-hero__divider { width: 80px; }
+
+  .nr-gallery-strip__track, .nr-testimonials-strip__track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 24px;
+    padding: 0 24px;
+    transform: none;
+  }
+  .nr-gallery-strip__item { width: 100%; }
+  .nr-testimonials-strip__item { min-width: 0; max-width: none; }
+  .nr-gallery-strip__item[aria-hidden="true"],
+  .nr-testimonials-strip__item[aria-hidden="true"] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 900px) {
+  .nr-gallery-strip__track, .nr-testimonials-strip__track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 600px) {
+  .nr-gallery-strip__track, .nr-testimonials-strip__track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
