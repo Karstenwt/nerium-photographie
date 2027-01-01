@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import Lightbox from '@/components/Lightbox'
+import Gallery from '@/components/Gallery'
 import MagneticWord from '@/components/MagneticWord'
 
 export const metadata = {
@@ -37,7 +37,7 @@ export default function CelineEtPaul() {
       </div>
 
       <div className="gallery-content">
-        <Lightbox images={images} />
+        <Gallery images={images} title="Céline & Paul" />
       </div>
     </>
   )
