@@ -55,3 +55,17 @@ La vue d’ouverture remplit le cadre, sans répétition du fond, avec les lieux
 Le dézoom est limité à cette vue générale et rétablit le cadrage d’ouverture. À ce niveau, le déplacement à la souris est désactivé ; après un zoom, les déplacements sont autorisés à l’intérieur des limites du monde, sans débordement élastique.
 
 Les tuiles sont demandées directement par le navigateur à `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Conserver l’attribution visible, le cache HTTP du navigateur et l’envoi du référent. Ne pas ajouter de téléchargement massif ni de mode hors ligne. Le service public n’offre pas de garantie de disponibilité ; voir sa [politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).
+
+## Galeries photo
+
+La grille utilise des aperçus WebP de 480 × 320 et 1200 × 800 pixels, recadrés au centre comme les vignettes du site. Le navigateur choisit la taille adaptée à l’écran et charge les images à proximité de la zone visible. Les fichiers AVIF originaux sont conservés et utilisés à l’ouverture d’une photo.
+
+Après l’ajout ou la modification de photos dans une galerie :
+
+```sh
+npm run gallery:previews
+```
+
+Le script détecte les galeries utilisant `Gallery`, génère les aperçus dans `public/assets/images/gallery-previews` et actualise `src/data/gallery-previews.json`. Il réutilise les fichiers inchangés et ne modifie pas les originaux. Ajouter ensemble au commit les pages concernées, les originaux, les aperçus et le manifeste actualisé. La génération nécessite les dépendances de développement, dont Sharp. Elle se fait avant le déploiement ; aucune transformation distante n’est nécessaire pour ces vignettes.
+
+L’agrandissement utilise une boîte de dialogue native : boutons précédent/suivant, flèches du clavier, fermeture avec Échap et retour du focus à la vignette. Vérifier le cadrage et la navigation sur ordinateur et mobile avant publication.
