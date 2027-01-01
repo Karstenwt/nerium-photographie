@@ -104,6 +104,16 @@ Pour contrôler cette préférence dans Chrome, utiliser les outils de développ
 
 `scripts/download_and_convert.sh` utilise désormais `import-gallery.mjs`, avec Node.js et la dépendance Sharp déjà présente dans l’application. Il ne nécessite plus Python, curl ni avifenc. L’extracteur Wix historique reste séparé et n’est jamais lancé automatiquement.
 
+L’extraction concerne uniquement les anciennes pages au format Wix, pas les galeries de ce site Next.js. Elle nécessite Puppeteer, déclaré séparément dans `scripts/package.json` ; installer ces dépendances facultatives avec `npm install --prefix scripts` avant une extraction réelle.
+
+Pour choisir les pages sources, préparer un fichier JSON contenant un tableau d’objets `{ "name": "nom-de-galerie", "url": "https://adresse-de-la-page" }`, puis lancer :
+
+```sh
+node scripts/extract_gallery.mjs --config /chemin/galeries-wix.json --output /tmp/gallery_results-new.json
+```
+
+Sans `--config`, les deux anciennes adresses inscrites dans le script sont utilisées. Sans `--output`, la destination reste `/tmp/gallery_results.json`. La sortie doit être un nouveau fichier : une liste existante n’est jamais écrasée. Toutes les galeries doivent être complètes et compatibles avec l’importeur avant la publication du JSON. Une erreur HTTP, une structure Wix absente ou ambiguë, ou une extraction incomplète renvoie un code d’erreur et ferme le navigateur. Le défilement s’arrête après cinq tentatives sans nouvelle photo ou cinquante tentatives au total. Ces contrôles ne constituent pas une validation sur une page Wix réelle : les essais du dépôt utilisent des données simulées.
+
 La liste JSON doit contenir les galeries, leurs identifiants de médias Wix dans `mediaUrls` et un `totalItemsCount` cohérent. Les listes complètes sous `items[].mediaUrl` sont également acceptées. Les noms de fichiers suivent l’ordre de cette liste : conserver cet ordre lors d’une reprise.
 
 Depuis l’application, commencer par la simulation :
